@@ -93,6 +93,23 @@ impl OutputMode {
             }
         }
     }
+
+    pub fn print_vec<T>(self, input: &[T])
+    where
+        T: serde::Serialize + fmt::Debug + fmt::Display,
+    {
+        match self {
+            OutputMode::Json => {
+                println!(
+                    "{}",
+                    serde_json::to_string(&input).unwrap_or(format!("{input:?}"))
+                );
+            }
+            OutputMode::Text => {
+                input.iter().for_each(|ent| println!("{ent}"));
+            }
+        }
+    }
 }
 
 #[derive(Debug, Args, Clone)]
@@ -1174,6 +1191,13 @@ pub enum Oauth2Opt {
     /// Enable the regular user consent prompt.
     #[clap(name = "enable-consent-prompt")]
     EnableConsentPrompt(Named),
+
+    #[clap(name = "warning-enable-rfc9068-tokens")]
+    /// Enable RFC9068 tokens. This feature will be removed in 1.15.0!!!
+    EnableRfc9068(Named),
+    #[clap(name = "disable-rfc9068-tokens")]
+    /// Disable RFC9068 tokens. This will be the default from 1.15.0.
+    DisableRfc9068(Named),
 }
 
 #[derive(Args, Debug, Clone)]
@@ -1355,6 +1379,11 @@ pub enum SynchOpt {
         #[clap(name = "url")]
         url: Option<Url>,
     },
+    /// Get the url to the external credential portal.
+    GetCredentialPortal {
+        #[clap()]
+        account_id: String,
+    },
     /// Create a new IDM sync account
     #[clap(name = "create")]
     Create {
@@ -1389,6 +1418,11 @@ pub enum SynchOpt {
 
         #[clap(name = "attributes")]
         attrs: Vec<String>,
+    },
+    /// Get the list of attributes that have their authority yielded from the sync account.
+    GetYieldAttributes {
+        #[clap()]
+        account_id: String,
     },
     /// Reset the sync cookie of this connector, so that on the next operation of the sync tool
     /// a full refresh of the provider is requested. Kanidm attributes that have been granted
